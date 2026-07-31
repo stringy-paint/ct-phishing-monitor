@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Pemantau Phishing CT{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <nav class="bg-slate-900 text-slate-100 px-6 py-3 flex gap-6 items-center">
+    <a href="/" class="font-semibold">Pemantau Phishing CT</a>
+    <a href="/" class="hover:underline text-sm">Kandidat</a>
+    <a href="/label" class="hover:underline text-sm">Pelabelan manual</a>
+    <a href="/metrik" class="hover:underline text-sm">Metrik &amp; ekspor</a>
+    <span class="ml-auto text-xs text-slate-400">
+      hanya pengamatan pasif &mdash; batas etika &sect;11
+    </span>
+  </nav>
+  <main class="p-6 max-w-[1500px] mx-auto">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

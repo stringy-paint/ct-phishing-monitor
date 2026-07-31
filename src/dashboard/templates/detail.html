@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ k.domain }}{% endblock %}
+{% block content %}
+
+<div class="flex items-center gap-3 mb-4">
+  <a href="/" class="text-sm text-blue-700 hover:underline">&larr; Kembali</a>
+  <h1 class="text-xl font-mono break-all">{{ k.domain }}</h1>
+  {% if k.label %}
+  <span class="bg-slate-200 rounded px-2 py-0.5 text-sm">{{ k.label.label }}</span>
+  {% endif %}
+</div>
+
+{% include "_kartu_kandidat.html" %}
+
+<div class="bg-white border border-slate-200 rounded p-4 mt-6 max-w-2xl">
+  <h2 class="text-xs uppercase text-slate-500 mb-2">Pelabelan manual</h2>
+  <form method="post" action="/domain/{{ k.id }}/label" class="space-y-3">
+    <input type="hidden" name="kembali" value="/domain/{{ k.id }}">
+    <div class="flex gap-4 text-sm">
+      {% for nilai, judul in [('phishing','phishing'), ('bukan','bukan'), ('tidak_pasti','tidak dapat dipastikan')] %}
+      <label class="flex items-center gap-1.5">
+        <input type="radio" name="label" value="{{ nilai }}" required
+               {% if k.label and k.label.label == nilai %}checked{% endif %}>
+        <span>{{ judul }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <textarea name="reason" rows="2" placeholder="Alasan (opsional tetapi sangat dianjurkan)"
+              class="w-full border rounded p-2 text-sm">{{ k.label.reason if k.label and k.label.reason else '' }}</textarea>
+    <button class="bg-slate-900 text-white rounded px-4 py-1.5 text-sm">Simpan label</button>
+  </form>
+</div>
+
+{% endblock %}

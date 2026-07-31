@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+  {% set kartu = [
+    ('Kandidat', ringkasan.kandidat),
+    ('Tersaring keluar', ringkasan.tersaring_keluar),
+    ('Skor A', ringkasan.skor.rule),
+    ('Skor B', ringkasan.skor.embedding),
+    ('Skor C', ringkasan.skor.llm),
+    ('Diverifikasi', ringkasan.diverifikasi),
+    ('Di daftar hitam', ringkasan.daftar_hitam),
+  ] %}
+  {% for nama, nilai in kartu %}
+  <div class="bg-white rounded border border-slate-200 p-3">
+    <div class="text-xs text-slate-500">{{ nama }}</div>
+    <div class="text-2xl font-semibold">{{ nilai }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<form method="get" class="bg-white border border-slate-200 rounded p-4 mb-4 flex flex-wrap gap-4 items-end text-sm">
+  <label class="flex flex-col">
+    <span class="text-xs text-slate-500 mb-1">Urut menurut penilai</span>
+    <select name="sort_by" class="border rounded px-2 py-1">
+      {% for s in ['rule', 'embedding', 'llm'] %}
+      <option value="{{ s }}" {% if sort_by == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="flex flex-col">
+    <span class="text-xs text-slate-500 mb-1">Target</span>
+    <select name="target" class="border rounded px-2 py-1 max-w-56">
+      <option value="">(semua)</option>
+      {% for t, n in targets %}
+      <option value="{{ t }}" {% if target == t %}selected{% endif %}>{{ t }} ({{ n }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="flex flex-col">
+    <span class="text-xs text-slate-500 mb-1">Skor minimum</span>
+    <input type="number" name="min_score" value="{{ min_score }}" min="0" max="100"
+           class="border rounded px-2 py-1 w-24">
+  </label>
+  <label class="flex flex-col">
+    <span class="text-xs text-slate-500 mb-1">Label</span>
+    <select name="label" class="border rounded px-2 py-1">
+      <option value="">(semua)</option>
+      <option value="belum" {% if label == 'belum' %}selected{% endif %}>belum dilabeli</option>
+      <option value="phishing" {% if label == 'phishing' %}selected{% endif %}>phishing</option>
+      <option value="bukan" {% if label == 'bukan' %}selected{% endif %}>bukan</option>
+      <option value="tidak_pasti" {% if label == 'tidak_pasti' %}selected{% endif %}>tidak dapat dipastikan</option>
+    </select>
+  </label>
+  <label class="flex items-center gap-2">
+    <input type="checkbox" name="only_live" value="true" {% if only_live %}checked{% endif %}>
+    <span>hanya yang hidup (HTTP 2xx/3xx)</span>
+  </label>
+  <button class="bg-slate-900 text-white rounded px-4 py-1.5">Terapkan</button>
+</form>
+
+<div class="text-xs text-slate-500 mb-2">
+  {{ total }} kandidat &mdash; halaman {{ page }} dari {{ halaman_akhir }}
+</div>
+
+<div class="bg-white border border-slate-200 rounded overflow-x-auto">
+<table class="w-full text-sm">
+  <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+    <tr>
+      <th class="text-left px-3 py-2">Domain</th>
+      <th class="text-left px-3 py-2">Target</th>
+      <th class="text-right px-3 py-2">A aturan</th>
+      <th class="text-right px-3 py-2">B embedding</th>
+      <th class="text-right px-3 py-2">C model bahasa</th>
+      <th class="text-left px-3 py-2">Verifikasi</th>
+      <th class="text-left px-3 py-2">Daftar hitam</th>
+      <th class="text-left px-3 py-2">Label</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for k in kandidat %}
+    <tr class="border-t border-slate-100 hover:bg-slate-50">
+      <td class="px-3 py-2">
+        <a href="/domain/{{ k.id }}" class="text-blue-700 hover:underline font-mono text-xs">{{ k.domain }}</a>
+      </td>
+      <td class="px-3 py-2 text-xs text-slate-600">{{ k.target_id or '-' }}</td>
+      {% for s in ['rule', 'embedding', 'llm'] %}
+      {% set v = k.score_of(s) %}
+      <td class="px-3 py-2 text-right font-semibold
+                 {% if v is none %}text-slate-300
+                 {% elif v >= 71 %}text-red-600
+                 {% elif v >= 41 %}text-amber-600
+                 {% else %}text-slate-500{% endif %}">
+        {{ v if v is not none else '—' }}
+      </td>
+      {% endfor %}
+      <td class="px-3 py-2 text-xs">
+        {% if k.verification %}
+          {% if k.verification.http_status %}HTTP {{ k.verification.http_status }}
+          {% elif k.verification.dns_resolves %}DNS ok
+          {% else %}tidak aktif{% endif %}
+        {% else %}<span class="text-slate-300">belum</span>{% endif %}
+      </td>
+      <td class="px-3 py-2 text-xs">
+        {% for h in k.blacklist %}<span class="bg-red-100 text-red-700 rounded px-1">{{ h.source }}</span> {% endfor %}
+      </td>
+      <td class="px-3 py-2 text-xs">
+        {% if k.label %}<span class="bg-slate-200 rounded px-1">{{ k.label.label }}</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="flex gap-2 mt-4 text-sm">
+  {% if page > 1 %}
+  <a class="border rounded px-3 py-1 bg-white"
+     href="?sort_by={{ sort_by }}&target={{ target }}&min_score={{ min_score }}&label={{ label }}&only_live={{ only_live }}&page={{ page - 1 }}">&larr; Sebelumnya</a>
+  {% endif %}
+  {% if page < halaman_akhir %}
+  <a class="border rounded px-3 py-1 bg-white"
+     href="?sort_by={{ sort_by }}&target={{ target }}&min_score={{ min_score }}&label={{ label }}&only_live={{ only_live }}&page={{ page + 1 }}">Berikutnya &rarr;</a>
+  {% endif %}
+</div>
+
+{% endblock %}

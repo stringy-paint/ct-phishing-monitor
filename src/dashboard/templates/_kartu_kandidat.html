@@ -1,0 +1,120 @@
+{# Blok metadata + tangkapan layar yang dipakai halaman detail dan pelabelan. #}
+<div class="grid lg:grid-cols-2 gap-6">
+
+  <div class="space-y-4">
+    <div class="bg-white border border-slate-200 rounded p-4">
+      <h2 class="text-xs uppercase text-slate-500 mb-2">Metadata</h2>
+      <dl class="text-sm grid grid-cols-[11rem_1fr] gap-y-1">
+        <dt class="text-slate-500">Domain</dt><dd class="font-mono break-all">{{ k.domain }}</dd>
+        <dt class="text-slate-500">Target cocok</dt><dd>{{ k.target_id or '-' }}</dd>
+        <dt class="text-slate-500">Alasan penyaring</dt><dd class="font-mono text-xs">{{ k.filter_reason or '-' }}</dd>
+        <dt class="text-slate-500">Terlihat di CT</dt><dd>{{ k.first_seen_at.strftime('%Y-%m-%d %H:%M UTC') if k.first_seen_at else '-' }}</dd>
+        <dt class="text-slate-500">Penerbit</dt><dd class="text-xs break-all">{{ k.issuer or '-' }}</dd>
+        <dt class="text-slate-500">Masa berlaku</dt>
+        <dd class="text-xs">
+          {{ k.not_before.strftime('%Y-%m-%d') if k.not_before else '?' }}
+          &rarr; {{ k.not_after.strftime('%Y-%m-%d') if k.not_after else '?' }}
+        </dd>
+      </dl>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded p-4">
+      <h2 class="text-xs uppercase text-slate-500 mb-2">Skor ketiga penilai (berdampingan, tidak digabung)</h2>
+      <div class="grid grid-cols-3 gap-3 text-center mb-3">
+        {% for s, judul in [('rule','A aturan'), ('embedding','B embedding'), ('llm','C model bahasa')] %}
+        {% set v = k.scores.get(s) %}
+        <div class="border rounded p-2 {% if v %}bg-slate-50{% endif %}">
+          <div class="text-xs text-slate-500">{{ judul }}</div>
+          <div class="text-3xl font-semibold
+              {% if not v %}text-slate-300
+              {% elif v.score >= 71 %}text-red-600
+              {% elif v.score >= 41 %}text-amber-600
+              {% else %}text-slate-600{% endif %}">
+            {{ v.score if v else '—' }}
+          </div>
+          {% if v and v.model_id %}<div class="text-[10px] text-slate-400 break-all">{{ v.model_id }}</div>{% endif %}
+          {% if v and v.duration_ms is not none %}<div class="text-[10px] text-slate-400">{{ v.duration_ms }} ms</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      {% set ra = k.scores.get('rule') %}
+      {% if ra and ra.details.get('sinyal') %}
+      <h3 class="text-xs uppercase text-slate-500 mt-3 mb-1">Sinyal Penilai A yang menyala</h3>
+      <ul class="text-sm space-y-1">
+        {% for sig in ra.details['sinyal'] %}
+        <li class="flex gap-2">
+          <span class="bg-amber-100 text-amber-800 rounded px-1.5 text-xs font-semibold">+{{ sig.bobot }}</span>
+          <span class="font-medium">{{ sig.nama }}</span>
+          <span class="text-slate-500 text-xs">{{ sig.bukti }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="text-xs text-slate-400 mt-2">
+        skor mentah {{ ra.details.get('skor_mentah') }} dari maksimum {{ ra.details.get('bobot_maks') }}
+      </div>
+      {% endif %}
+
+      {% set llm = k.scores.get('llm') %}
+      {% if llm and llm.details %}
+      <h3 class="text-xs uppercase text-slate-500 mt-4 mb-1">Alasan Penilai C</h3>
+      <p class="text-sm">{{ llm.details.get('alasan', '-') }}</p>
+      <div class="text-xs text-slate-400 mt-1">
+        institusi tertuju: {{ llm.details.get('institusi_tertuju') or '-' }} &middot;
+        prompt {{ llm.prompt_version }} &middot; {{ llm.provider }}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded p-4">
+      <h2 class="text-xs uppercase text-slate-500 mb-2">Verifikasi pasif &amp; daftar hitam</h2>
+      {% if k.verification %}
+      <dl class="text-sm grid grid-cols-[11rem_1fr] gap-y-1">
+        <dt class="text-slate-500">DNS</dt>
+        <dd>{{ 'resolve' if k.verification.dns_resolves else 'tidak resolve' }}
+            <span class="text-xs text-slate-400">{{ k.verification.ip_addresses or '' }}</span></dd>
+        <dt class="text-slate-500">HTTP</dt><dd>{{ k.verification.http_status or '-' }}</dd>
+        <dt class="text-slate-500">URL akhir</dt><dd class="text-xs break-all">{{ k.verification.final_url or '-' }}</dd>
+        <dt class="text-slate-500">Judul halaman</dt><dd class="text-xs">{{ k.verification.page_title or '-' }}</dd>
+        {% if k.verification.error %}
+        <dt class="text-slate-500">Catatan</dt><dd class="text-xs text-slate-500">{{ k.verification.error }}</dd>
+        {% endif %}
+        <dt class="text-slate-500">Diperiksa</dt>
+        <dd class="text-xs">{{ k.verification.checked_at.strftime('%Y-%m-%d %H:%M UTC') if k.verification.checked_at else '-' }}</dd>
+      </dl>
+      {% else %}
+      <p class="text-sm text-slate-400">Belum diverifikasi.</p>
+      {% endif %}
+
+      {% if k.blacklist %}
+      <h3 class="text-xs uppercase text-slate-500 mt-3 mb-1">Kemunculan di daftar hitam</h3>
+      <ul class="text-sm space-y-1">
+        {% for h in k.blacklist %}
+        <li>
+          <span class="bg-red-100 text-red-700 rounded px-1.5 text-xs">{{ h.source }}</span>
+          {% if h.lead_time_hours is not none %}
+          <span class="text-slate-600">keunggulan waktu {{ '%.1f'|format(h.lead_time_hours) }} jam</span>
+          {% endif %}
+          <span class="text-xs text-slate-400">
+            {{ 'terdaftar ' + h.first_listed_at.strftime('%Y-%m-%d %H:%M') if h.first_listed_at else 'waktu pendaftaran tidak diketahui' }}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="bg-white border border-slate-200 rounded p-4">
+    <h2 class="text-xs uppercase text-slate-500 mb-2">Tangkapan layar</h2>
+    {% if k.verification and k.verification.screenshot_path %}
+    <img src="/screenshot/{{ k.id }}" alt="tangkapan layar {{ k.domain }}"
+         class="w-full border border-slate-200 rounded">
+    {% else %}
+    <div class="h-64 flex items-center justify-center text-slate-400 text-sm border border-dashed rounded">
+      Tidak ada tangkapan layar
+    </div>
+    {% endif %}
+  </div>
+
+</div>

@@ -1,0 +1,295 @@
+# =====================================================================
+# Daftar target institusi Indonesia — artefak kontribusi penelitian.
+#
+# STATUS: DRAF AWAL yang dibuat otomatis. Kurasi manual oleh peneliti
+# wajib dilakukan: verifikasi domain sah (kunjungi situs resmi),
+# tambah/kurangi alias, dan catat setiap perubahan (berkas ini terversi).
+#
+# Catatan penyaring:
+# - alias < 3 huruf DIABAIKAN pencocok token (terlalu bising) —
+#   untuk institusi bernama pendek, andalkan domain_sah (jarak edit)
+#   dan alias yang lebih panjang.
+# - alias dicocokkan dengan batas non-huruf: "dana" cocok pada
+#   "dana88.top" dan "m-dana.xyz", tidak pada "perdana.co.id".
+# =====================================================================
+
+# ------------------------------ perbankan ------------------------------
+- nama_kanonik: "Bank Rakyat Indonesia"
+  domain_sah: ["bri.co.id", "bankbri.co.id"]
+  alias: ["bri", "brimo", "britama", "bankbri", "ceria"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Central Asia"
+  domain_sah: ["bca.co.id", "klikbca.com", "bcadigital.co.id", "blubybcadigital.id"]
+  alias: ["bca", "klikbca", "mybca", "bcamobile", "blu"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Mandiri"
+  domain_sah: ["bankmandiri.co.id", "livinbymandiri.id"]
+  alias: ["mandiri", "livin", "bankmandiri", "mandirionline"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Negara Indonesia"
+  domain_sah: ["bni.co.id"]
+  alias: ["bni", "bnimobile", "wondr", "taplus"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Tabungan Negara"
+  domain_sah: ["btn.co.id"]
+  alias: ["btn", "bale", "batara"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Syariah Indonesia"
+  domain_sah: ["bankbsi.co.id"]
+  alias: ["bsi", "bankbsi", "byond"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank CIMB Niaga"
+  domain_sah: ["cimbniaga.co.id"]
+  alias: ["cimb", "cimbniaga", "octo", "octomobile"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Danamon"
+  domain_sah: ["danamon.co.id"]
+  alias: ["danamon", "dbank"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Permata"
+  domain_sah: ["permatabank.com"]
+  alias: ["permata", "permatabank", "permatanet", "permatamobile"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank OCBC Indonesia"
+  domain_sah: ["ocbc.id"]
+  alias: ["ocbc", "nyala", "ocbcnisp"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Panin"
+  domain_sah: ["panin.co.id"]
+  alias: ["panin", "paninbank"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Maybank Indonesia"
+  domain_sah: ["maybank.co.id"]
+  alias: ["maybank", "m2u"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Mega"
+  domain_sah: ["bankmega.com"]
+  alias: ["bankmega", "megamobile"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank BTPN / Jenius"
+  domain_sah: ["btpn.com", "jenius.com"]
+  alias: ["btpn", "jenius"]
+  kategori: "perbankan"
+
+- nama_kanonik: "Bank Jago"
+  domain_sah: ["jago.com"]
+  alias: ["jago", "bankjago"]
+  kategori: "perbankan"
+
+- nama_kanonik: "SeaBank Indonesia"
+  domain_sah: ["seabank.co.id"]
+  alias: ["seabank"]
+  kategori: "perbankan"
+
+# --------------------------- dompet digital ---------------------------
+- nama_kanonik: "GoPay / Gojek"
+  domain_sah: ["gopay.co.id", "gojek.com"]
+  alias: ["gopay", "gojek", "gopaylater"]
+  kategori: "dompet digital"
+
+- nama_kanonik: "OVO"
+  domain_sah: ["ovo.id"]
+  alias: ["ovo"]
+  kategori: "dompet digital"
+
+- nama_kanonik: "DANA"
+  domain_sah: ["dana.id"]
+  alias: ["dana"]
+  kategori: "dompet digital"
+
+- nama_kanonik: "ShopeePay"
+  domain_sah: ["shopeepay.co.id"]
+  alias: ["shopeepay", "spaylater"]
+  kategori: "dompet digital"
+
+- nama_kanonik: "LinkAja"
+  domain_sah: ["linkaja.id"]
+  alias: ["linkaja"]
+  kategori: "dompet digital"
+
+- nama_kanonik: "Flip"
+  domain_sah: ["flip.id"]
+  alias: ["flip"]
+  kategori: "dompet digital"
+
+# ------------------------- instansi pemerintah -------------------------
+- nama_kanonik: "Direktorat Jenderal Pajak"
+  domain_sah: ["pajak.go.id"]
+  alias: ["pajak", "djp", "djponline", "coretax", "efaktur", "efiling"]
+  kategori: "instansi pemerintah"
+
+- nama_kanonik: "BPJS Kesehatan"
+  domain_sah: ["bpjs-kesehatan.go.id"]
+  alias: ["bpjs", "bpjskesehatan", "mobilejkn", "pcare"]
+  kategori: "instansi pemerintah"
+
+- nama_kanonik: "BPJS Ketenagakerjaan"
+  domain_sah: ["bpjsketenagakerjaan.go.id"]
+  alias: ["bpjsketenagakerjaan", "bpjstku", "jamsostek"]
+  kategori: "instansi pemerintah"
+
+- nama_kanonik: "Kementerian Keuangan"
+  domain_sah: ["kemenkeu.go.id"]
+  alias: ["kemenkeu", "djppr", "sakti"]
+  kategori: "instansi pemerintah"
+
+- nama_kanonik: "Dukcapil Kemendagri"
+  domain_sah: ["dukcapil.kemendagri.go.id", "kemendagri.go.id"]
+  alias: ["dukcapil", "kemendagri", "identitaskependudukan"]
+  kategori: "instansi pemerintah"
+
+- nama_kanonik: "Direktorat Jenderal Imigrasi"
+  domain_sah: ["imigrasi.go.id"]
+  alias: ["imigrasi", "mpaspor", "paspornline"]
+  kategori: "instansi pemerintah"
+
+- nama_kanonik: "Badan Kepegawaian Negara"
+  domain_sah: ["bkn.go.id", "sscasn.bkn.go.id"]
+  alias: ["bkn", "sscasn", "casn", "cpns"]
+  kategori: "instansi pemerintah"
+
+- nama_kanonik: "Kepolisian Negara RI"
+  domain_sah: ["polri.go.id"]
+  alias: ["polri", "skck", "etilang"]
+  kategori: "instansi pemerintah"
+
+# -------------------------- perguruan tinggi --------------------------
+- nama_kanonik: "Universitas Indonesia"
+  domain_sah: ["ui.ac.id"]
+  alias: ["universitasindonesia", "simakui"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Universitas Gadjah Mada"
+  domain_sah: ["ugm.ac.id"]
+  alias: ["ugm", "simaster"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Institut Teknologi Bandung"
+  domain_sah: ["itb.ac.id"]
+  alias: ["itb"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Institut Teknologi Sepuluh Nopember"
+  domain_sah: ["its.ac.id"]
+  alias: ["its", "myits"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Institut Pertanian Bogor"
+  domain_sah: ["ipb.ac.id"]
+  alias: ["ipb"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Universitas Airlangga"
+  domain_sah: ["unair.ac.id"]
+  alias: ["unair", "airlangga"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Universitas Diponegoro"
+  domain_sah: ["undip.ac.id"]
+  alias: ["undip", "diponegoro"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Universitas Padjadjaran"
+  domain_sah: ["unpad.ac.id"]
+  alias: ["unpad", "padjadjaran"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Universitas Brawijaya"
+  domain_sah: ["ub.ac.id"]
+  alias: ["brawijaya", "siamub"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Universitas Sebelas Maret"
+  domain_sah: ["uns.ac.id"]
+  alias: ["uns", "sebelasmaret"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "Telkom University"
+  domain_sah: ["telkomuniversity.ac.id"]
+  alias: ["telkomuniversity", "telyu"]
+  kategori: "perguruan tinggi"
+
+- nama_kanonik: "BINUS University"
+  domain_sah: ["binus.ac.id", "binus.edu"]
+  alias: ["binus", "binusmaya"]
+  kategori: "perguruan tinggi"
+
+# ------------------------------ lokapasar ------------------------------
+- nama_kanonik: "Tokopedia"
+  domain_sah: ["tokopedia.com", "tokopedia.net"]
+  alias: ["tokopedia", "tokped"]
+  kategori: "lokapasar"
+
+- nama_kanonik: "Shopee Indonesia"
+  domain_sah: ["shopee.co.id"]
+  alias: ["shopee"]
+  kategori: "lokapasar"
+
+- nama_kanonik: "Bukalapak"
+  domain_sah: ["bukalapak.com"]
+  alias: ["bukalapak", "mitrabukalapak"]
+  kategori: "lokapasar"
+
+- nama_kanonik: "Blibli"
+  domain_sah: ["blibli.com"]
+  alias: ["blibli"]
+  kategori: "lokapasar"
+
+- nama_kanonik: "Lazada Indonesia"
+  domain_sah: ["lazada.co.id"]
+  alias: ["lazada"]
+  kategori: "lokapasar"
+
+- nama_kanonik: "Traveloka"
+  domain_sah: ["traveloka.com"]
+  alias: ["traveloka"]
+  kategori: "lokapasar"
+
+- nama_kanonik: "Tiket.com"
+  domain_sah: ["tiket.com"]
+  alias: ["tiket"]
+  kategori: "lokapasar"
+
+# --------------------------- telekomunikasi ---------------------------
+- nama_kanonik: "Telkomsel"
+  domain_sah: ["telkomsel.com"]
+  alias: ["telkomsel", "mytelkomsel", "simpati"]
+  kategori: "telekomunikasi"
+
+- nama_kanonik: "Indosat Ooredoo Hutchison"
+  domain_sah: ["ioh.co.id", "indosatooredoo.com", "im3.id"]
+  alias: ["indosat", "im3", "myim3", "tri", "bima"]
+  kategori: "telekomunikasi"
+
+- nama_kanonik: "XL Axiata"
+  domain_sah: ["xl.co.id", "xlaxiata.co.id"]
+  alias: ["xlaxiata", "myxl", "axis"]
+  kategori: "telekomunikasi"
+
+- nama_kanonik: "Smartfren"
+  domain_sah: ["smartfren.com"]
+  alias: ["smartfren", "mysmartfren"]
+  kategori: "telekomunikasi"
+
+- nama_kanonik: "Telkom Indonesia / IndiHome"
+  domain_sah: ["telkom.co.id", "indihome.co.id"]
+  alias: ["telkom", "indihome"]
+  kategori: "telekomunikasi"
+
+- nama_kanonik: "by.U"
+  domain_sah: ["byu.id"]
+  alias: ["byu"]
+  kategori: "telekomunikasi"

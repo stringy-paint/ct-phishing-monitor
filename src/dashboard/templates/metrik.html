@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Metrik &amp; ekspor{% endblock %}
+{% block content %}
+
+<h1 class="text-xl font-semibold mb-4">Metrik &amp; ekspor CSV</h1>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+  {% for nama, nilai in [
+      ('Kandidat aktif', ringkasan.kandidat),
+      ('Tersaring keluar', ringkasan.tersaring_keluar),
+      ('Diverifikasi', ringkasan.diverifikasi),
+      ('Hidup (2xx/3xx)', ringkasan.hidup),
+      ('Berlabel manual', ringkasan.berlabel),
+      ('Di daftar hitam', ringkasan.daftar_hitam),
+      ('Skor A / B / C', ringkasan.skor.rule ~ ' / ' ~ ringkasan.skor.embedding ~ ' / ' ~ ringkasan.skor.llm),
+  ] %}
+  <div class="bg-white rounded border border-slate-200 p-3">
+    <div class="text-xs text-slate-500">{{ nama }}</div>
+    <div class="text-xl font-semibold">{{ nilai }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="bg-amber-50 border border-amber-200 rounded p-4 mb-6 text-sm">
+  <strong>Catatan metodologis.</strong> Ketimpangan kelas di sini ekstrem, sehingga
+  <em>akurasi tidak pernah dilaporkan</em> — hanya presisi, recall, F1, dan data mentah
+  untuk kurva presisi-recall. Untuk waktu proses dilaporkan median dan persentil,
+  bukan rata-rata, karena server bersama menghasilkan pencilan.
+</div>
+
+<a href="/metrik?jalankan=true"
+   class="inline-block bg-slate-900 text-white rounded px-4 py-2 text-sm mb-6">
+  Hasilkan ulang seluruh CSV
+</a>
+
+{% if dihasilkan %}
+<div class="bg-white border border-slate-200 rounded p-4 mb-6">
+  <h2 class="text-xs uppercase text-slate-500 mb-2">Baru dihasilkan</h2>
+  <table class="text-sm w-full">
+    <tbody>
+    {% for nama, path, n in dihasilkan %}
+      <tr class="border-t border-slate-100">
+        <td class="py-1 pr-4 font-medium">{{ nama }}</td>
+        <td class="py-1 pr-4 font-mono text-xs text-slate-500">{{ path }}</td>
+        <td class="py-1 text-right">{{ n }} baris</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="bg-white border border-slate-200 rounded p-4">
+  <h2 class="text-xs uppercase text-slate-500 mb-2">Berkas di {{ out_dir }}</h2>
+  {% if berkas %}
+  <ul class="text-sm space-y-1">
+    {% for nama, ukuran in berkas %}
+    <li class="flex justify-between border-b border-slate-50 py-1">
+      <span class="font-mono text-xs">{{ nama }}</span>
+      <span class="text-slate-400 text-xs">{{ '%.1f'|format(ukuran / 1024) }} KB</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-sm text-slate-400">Belum ada berkas CSV.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

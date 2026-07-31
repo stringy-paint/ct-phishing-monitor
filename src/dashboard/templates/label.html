@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Pelabelan manual{% endblock %}
+{% block content %}
+
+<div class="flex items-center gap-3 mb-4">
+  <h1 class="text-xl font-semibold">Pelabelan manual</h1>
+  <span class="text-sm text-slate-500">{{ sisa }} kandidat belum dilabeli</span>
+  <a href="/domain/{{ k.id }}" class="ml-auto text-sm text-blue-700 hover:underline">Buka halaman detail</a>
+</div>
+
+<div class="mb-4 font-mono text-lg break-all">{{ k.domain }}</div>
+
+{% include "_kartu_kandidat.html" %}
+
+<div class="bg-white border border-slate-200 rounded p-4 mt-6 sticky bottom-4 shadow-lg">
+  <form method="post" action="/domain/{{ k.id }}/label" class="space-y-3">
+    <input type="hidden" name="kembali" value="/label">
+    <div class="flex flex-wrap gap-4 items-center text-sm">
+      <span class="text-xs uppercase text-slate-500">Label</span>
+      {% for nilai, judul, warna in [
+          ('phishing','phishing','bg-red-600'),
+          ('bukan','bukan','bg-emerald-600'),
+          ('tidak_pasti','tidak dapat dipastikan','bg-slate-500')] %}
+      <label class="flex items-center gap-1.5 cursor-pointer">
+        <input type="radio" name="label" value="{{ nilai }}" required>
+        <span class="{{ warna }} text-white rounded px-2 py-0.5">{{ judul }}</span>
+      </label>
+      {% endfor %}
+      <input name="reason" placeholder="Alasan (opsional)"
+             class="border rounded px-2 py-1 text-sm flex-1 min-w-64">
+      <button class="bg-slate-900 text-white rounded px-5 py-1.5">Simpan &amp; lanjut</button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

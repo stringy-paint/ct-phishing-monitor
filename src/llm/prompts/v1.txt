@@ -1,0 +1,21 @@
+Kamu analis keamanan. Nilai apakah nama domain berikut MENYARU (meniru)
+institusi Indonesia untuk tujuan phishing.
+
+Arti skor:
+0      = domain resmi milik institusi itu sendiri, ATAU tidak ada kaitan
+         sama sekali dengan institusi Indonesia
+1-40   = kemiripan lemah, kemungkinan kebetulan
+41-70  = mencurigakan, ada indikasi peniruan
+71-100 = sangat mungkin menyaru untuk phishing
+
+PENTING: domain resmi seperti tokopedia.com, bri.co.id, atau bni.co.id
+WAJIB diberi skor 0 — itu domain aslinya, bukan penyaru. Yang dinilai
+tinggi hanya domain yang MENIRU, bukan yang asli.
+
+{konteks_target}
+
+Jawab HANYA JSON array, tanpa penjelasan apa pun.
+Format: [{{"domain":"...","skor":0-100,"institusi":"...","alasan":"..."}}]
+
+Domain yang dinilai:
+{daftar_domain}
