@@ -13,11 +13,16 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import logging
 import statistics
+from pathlib import Path
+from urllib.parse import urlsplit
 
 from sqlalchemy import and_, select
 
+from src.cascade import Cascade
+from src.cohort import score_query
 from src.config import get_settings
 from src.db import Domain, Score, create_session_factory, save_score
 from src.filter.candidates import load_targets
@@ -34,6 +39,16 @@ async def main_async(args) -> None:
     sf = create_session_factory(settings.db_url)
     targets = load_targets(settings.targets_path)
 
+    frozen = json.loads(args.cascade.read_text(encoding="utf-8")) if args.cascade else None
+    prompt_version = args.prompt_version or settings.prompt_version
+    if frozen:
+        expected = frozen["identities"]["llm"]
+        actual = [args.provider or settings.llm_provider, args.model or settings.llm_model, prompt_version]
+        if actual != expected:
+            raise ValueError("identitas LLM berbeda dari kalibrasi cascade")
+        if urlsplit(args.base_url or settings.llm_base_url).hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("cascade penelitian memakai LLM lokal")
+
     provider = buat_provider(
         provider=args.provider,
         model=args.model,
@@ -41,7 +56,6 @@ async def main_async(args) -> None:
         api_key=args.api_key,
         prompt_version=args.prompt_version,
     )
-    prompt_version = args.prompt_version or settings.prompt_version
 
     print(
         f"Penilai C: provider={provider.name} model={provider.model_id} "
@@ -55,6 +69,14 @@ async def main_async(args) -> None:
         q = select(Domain.id, Domain.domain, Domain.matched_target_id).where(
             Domain.is_candidate.is_(True)
         )
+        if frozen:
+            policy = Cascade(**frozen["cascade"])
+            rule = (
+                score_query("rule", frozen["identities"]["rule"]).with_only_columns(Score.score)
+                .where(Score.domain_id == Domain.id)
+                .order_by(Score.computed_at.desc(), Score.id.desc()).limit(1).scalar_subquery()
+            )
+            q = q.where(rule >= policy.low, rule < policy.high)
         if not args.all:
             # Lewati yang SUDAH berhasil dinilai oleh identitas ini; baris
             # belum_dinilai (skor -1) sengaja ikut dicoba lagi.
@@ -155,6 +177,7 @@ def tambah_argumen(p: argparse.ArgumentParser) -> None:
     p.add_argument("--prompt-version", help="timpa PROMPT_VERSION")
     p.add_argument("--limit", type=int)
     p.add_argument("--all", action="store_true", help="nilai ulang termasuk yang sudah")
+    p.add_argument("--cascade", type=Path, help="kalibrasi JSON; panggil LLM hanya untuk zona abu-abu")
     p.add_argument(
         "--domain",
         action="append",

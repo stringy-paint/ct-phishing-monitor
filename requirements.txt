@@ -24,6 +24,7 @@ python-multipart>=0.0.9
 # --- Analisis ---
 pandas>=2.2
 matplotlib>=3.8
+scikit-learn>=1.4
 
 # --- Penilai B (embedding semantik) ---
 # Dua backend disediakan; lihat src/scorers/embedding_backend.py.

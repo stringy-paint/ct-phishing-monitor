@@ -23,6 +23,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 
 import dns.asyncresolver
@@ -30,6 +31,7 @@ import dns.exception
 import httpx
 
 from src.config import get_settings
+from src.db import utcnow
 from src.ethics import DestinationUnverified, EthicsViolation, RateLimited, create_client
 
 logger = logging.getLogger("verify")
@@ -39,6 +41,7 @@ _LOCAL_SUFFIXES = (".local", ".internal", ".localdomain", ".home.arpa")
 _LOCAL_NAMES = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
 
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
+_HTML_LIMIT = 200_000
 
 
 @dataclass
@@ -47,6 +50,8 @@ class VerifyResult:
     dns_resolves: bool | None = None
     ip_addresses: list[str] = field(default_factory=list)
     http_status: int | None = None
+    login_form: bool | None = None
+    checked_at: datetime | None = None
     final_url: str | None = None
     page_title: str | None = None
     screenshot_path: str | None = None
@@ -95,27 +100,62 @@ async def resolve(domain: str, timeout: float = 10.0) -> tuple[bool | None, list
     return (False if nxdomain else None), []
 
 
-async def fetch_http(client: httpx.AsyncClient, domain: str) -> tuple[int | None, str | None, str | None, str | None]:
-    """GET https lalu http. (status, final_url, title, error)."""
+class _LoginForm(HTMLParser):
+    """Indikator formulir login dari HTML statis, tanpa eksekusi skrip."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.in_form = False
+        self.found = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "form":
+            self.in_form = True
+        elif self.in_form and tag == "input":
+            kind = dict(attrs).get("type") or ""
+            self.found |= kind.lower() == "password"
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "form":
+            self.in_form = False
+
+
+async def _observe_http(client: httpx.AsyncClient, domain: str):
     last_error: str | None = None
     for scheme in ("https", "http"):
         url = f"{scheme}://{domain}/"
         try:
-            resp = await client.get(url)
+            async with client.stream("GET", url) as resp:
+                title = None
+                login = None
+                content_type = resp.headers.get("content-type", "").partition(";")[0].strip().lower()
+                if content_type in {"", "text/html", "text/plain", "application/xhtml+xml"}:
+                    body = bytearray()
+                    async for chunk in resp.aiter_bytes(chunk_size=8192):
+                        body.extend(chunk[:_HTML_LIMIT + 1 - len(body)])
+                        if len(body) > _HTML_LIMIT:
+                            break
+                    html = body[:_HTML_LIMIT].decode(resp.encoding or "utf-8", errors="replace")
+                    m = _TITLE_RE.search(html)
+                    if m:
+                        title = re.sub(r"\s+", " ", m.group(1)).strip()[:300]
+                    same_host = resp.url.raw_host.rstrip(b".") == httpx.URL(url).raw_host.rstrip(b".")
+                    if resp.status_code == 200 and same_host:
+                        form = _LoginForm()
+                        form.feed(html)
+                        login = form.found or (None if len(body) > _HTML_LIMIT else False)
+                return resp.status_code, str(resp.url), title, None, login
         except (EthicsViolation, DestinationUnverified, RateLimited) as exc:
-            return None, None, None, f"{type(exc).__name__}: {exc}"
+            return None, None, None, f"{type(exc).__name__}: {exc}", None
         except httpx.HTTPError as exc:
             last_error = f"{type(exc).__name__}: {exc}"
-            continue
-        title = None
-        try:
-            m = _TITLE_RE.search(resp.text[:200_000])
-            if m:
-                title = re.sub(r"\s+", " ", m.group(1)).strip()[:300]
-        except Exception:
-            pass
-        return resp.status_code, str(resp.url), title, None
-    return None, None, None, last_error
+    return None, None, None, last_error, None
+
+
+async def fetch_http(client: httpx.AsyncClient, domain: str) -> tuple[int | None, str | None, str | None, str | None]:
+    """GET HTTPS lalu HTTP. Kembalikan status, URL akhir, judul, dan galat."""
+    status, url, title, error, _ = await _observe_http(client, domain)
+    return status, url, title, error
 
 
 class Screenshotter:
@@ -176,7 +216,7 @@ class Screenshotter:
 
         context = await self._browser.new_context(
             viewport={"width": self._width, "height": self._height},
-            java_script_enabled=True,
+            java_script_enabled=False,
             ignore_https_errors=True,  # sertifikat penyaru sering tidak sah
             accept_downloads=False,
             user_agent=get_settings().user_agent,
@@ -267,8 +307,10 @@ async def verify_domain(
         result.duration_ms = int((time.perf_counter() - t0) * 1000)
         return result
 
-    status, final_url, title, err = await fetch_http(client, domain)
+    status, final_url, title, err, login = await _observe_http(client, domain)
     result.http_status = status
+    result.login_form = login
+    result.checked_at = utcnow()
     result.final_url = final_url
     result.page_title = title
     result.error = err

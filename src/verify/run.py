@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import func, or_, select
@@ -28,7 +28,10 @@ from src.verify.passive import Screenshotter, verify_domain
 logger = logging.getLogger("verify")
 
 
-def pilih_kandidat(sf, limit: int, min_score: int, recheck: bool) -> list[tuple[int, str, int]]:
+def pilih_kandidat(
+    sf, limit: int, min_score: int, recheck: bool,
+    observe_since: datetime | None = None, interval_minutes: int = 60,
+) -> list[tuple[int, str, int]]:
     """(domain_id, domain, skor) terurut prioritas."""
     settings = get_settings()
     with sf() as s:
@@ -63,6 +66,13 @@ def pilih_kandidat(sf, limit: int, min_score: int, recheck: bool) -> list[tuple[
                 func.coalesce(skor_terakhir.c.skor, 0) >= min_score,
             )
         )
+        if observe_since is not None:
+            batas = utcnow() - timedelta(minutes=interval_minutes)
+            q = q.where(
+                Domain.first_seen_at >= observe_since,
+                or_(verifikasi_terakhir.c.terakhir.is_(None), verifikasi_terakhir.c.terakhir < batas),
+            ).order_by(verifikasi_terakhir.c.terakhir.asc().nulls_first(), Domain.first_seen_at)
+            return [tuple(r) for r in s.execute(q.limit(limit)).all()]
         if recheck:
             batas = utcnow() - timedelta(days=settings.verify_recheck_days)
             q = q.where(
@@ -85,7 +95,9 @@ async def main_async(args) -> None:
     settings = get_settings()
     sf = create_session_factory(settings.db_url)
 
-    kandidat = pilih_kandidat(sf, args.limit, args.min_score, args.recheck)
+    kandidat = pilih_kandidat(
+        sf, args.limit, args.min_score, args.recheck, args.observe_since, args.interval_minutes,
+    )
     if not kandidat:
         print("Tidak ada kandidat yang perlu diverifikasi.")
         return
@@ -101,7 +113,7 @@ async def main_async(args) -> None:
     async def kerjakan(shooter, client, domain_id: int, domain: str, skor: int):
         async with gate:
             r = await verify_domain(domain, client, shooter)
-            hasil.append((domain_id, r))
+            hasil.append((domain_id, r, r.checked_at or utcnow()))
             status = (
                 f"HTTP {r.http_status}" if r.http_status else (r.error or "tidak aktif")
             )
@@ -133,14 +145,15 @@ async def main_async(args) -> None:
             )
 
     with sf() as s:
-        for domain_id, r in hasil:
+        for domain_id, r, checked_at in hasil:
             s.add(
                 Verification(
                     domain_id=domain_id,
                     dns_resolves=r.dns_resolves,
                     http_status=r.http_status,
+                    login_form=r.login_form,
                     screenshot_path=r.screenshot_path,
-                    checked_at=utcnow(),
+                    checked_at=checked_at,
                     ip_addresses=",".join(r.ip_addresses) or None,
                     final_url=r.final_url,
                     page_title=r.page_title,
@@ -150,10 +163,10 @@ async def main_async(args) -> None:
             )
         s.commit()
 
-    hidup = sum(1 for _, r in hasil if r.http_status and 200 <= r.http_status < 400)
-    resolve_ok = sum(1 for _, r in hasil if r.dns_resolves)
-    shots = sum(1 for _, r in hasil if r.screenshot_path)
-    durasi = sorted(r.duration_ms for _, r in hasil)
+    hidup = sum(1 for _, r, _ in hasil if r.http_status and 200 <= r.http_status < 400)
+    resolve_ok = sum(1 for _, r, _ in hasil if r.dns_resolves)
+    shots = sum(1 for _, r, _ in hasil if r.screenshot_path)
+    durasi = sorted(r.duration_ms for _, r, _ in hasil)
     median = durasi[len(durasi) // 2] if durasi else 0
     print(
         f"\nSelesai: {len(hasil)} diperiksa, {resolve_ok} resolve DNS, "
@@ -168,13 +181,21 @@ def main() -> None:
     p.add_argument("--min-score", type=int, default=None)
     p.add_argument("--no-screenshot", action="store_true")
     p.add_argument("--recheck", action="store_true", help="periksa ulang yang kedaluwarsa")
+    p.add_argument("--observe-since", type=datetime.fromisoformat, help="mulai kohor go-live (ISO UTC)")
+    p.add_argument("--interval-minutes", type=int, default=60)
     args = p.parse_args()
+    if args.interval_minutes < 1 or (args.limit is not None and args.limit < 1):
+        p.error("interval dan limit harus positif")
 
     settings = get_settings()
     if args.limit is None:
         args.limit = settings.verify_batch_size
     if args.min_score is None:
-        args.min_score = settings.verify_min_rule_score
+        args.min_score = 0 if args.observe_since else settings.verify_min_rule_score
+    if args.observe_since:
+        if args.observe_since.utcoffset() != timedelta(0) or args.min_score != 0:
+            p.error("observasi go-live memakai waktu UTC dan tanpa filter skor")
+        args.no_screenshot = True
 
     logging.basicConfig(level="INFO", format="%(message)s")
     asyncio.run(main_async(args))

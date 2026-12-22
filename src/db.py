@@ -79,6 +79,7 @@ class Domain(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     domain: Mapped[str] = mapped_column(String(255), index=True)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ct_logged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     certificate_id: Mapped[int] = mapped_column(ForeignKey("certificates.id"))
     is_candidate: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     matched_target_id: Mapped[str | None] = mapped_column(String(100), index=True)
@@ -132,6 +133,7 @@ class Verification(Base):
     domain_id: Mapped[int] = mapped_column(ForeignKey("domains.id"), index=True)
     dns_resolves: Mapped[bool | None] = mapped_column(Boolean)
     http_status: Mapped[int | None] = mapped_column(Integer)
+    login_form: Mapped[bool | None] = mapped_column(Boolean)
     screenshot_path: Mapped[str | None] = mapped_column(Text)
     checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Konteks tambahan untuk pelabelan manual dan Bab IV.
@@ -140,6 +142,19 @@ class Verification(Base):
     page_title: Mapped[str | None] = mapped_column(Text)
     error: Mapped[str | None] = mapped_column(Text)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+
+
+class ProtectionCheck(Base):
+    __tablename__ = "protection_checks"
+    __table_args__ = (
+        UniqueConstraint("domain_id", "policy_sha256", "resolver", name="uq_protection_check"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    domain_id: Mapped[int] = mapped_column(ForeignKey("domains.id"), index=True)
+    policy_sha256: Mapped[str] = mapped_column(String(64))
+    resolver: Mapped[str] = mapped_column(String(64))
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class BlacklistHit(Base):
@@ -329,6 +344,7 @@ class Store:
         serial_hash: str,
         not_before: datetime | None,
         not_after: datetime | None,
+        ct_logged_at: datetime | None = None,
     ) -> bool:
         """Simpan sertifikat + domain kandidat. True bila domain baru."""
         async with self._lock:
@@ -351,11 +367,15 @@ class Store:
 
                 existing = s.scalar(select(Domain).where(Domain.domain == domain))
                 if existing is not None:
+                    previous = as_utc(existing.ct_logged_at)
+                    if ct_logged_at is not None and (previous is None or ct_logged_at < previous):
+                        existing.ct_logged_at = ct_logged_at
                     return False  # duplikat — pertahankan first_seen_at yang lama
                 s.add(
                     Domain(
                         domain=domain,
                         first_seen_at=utcnow(),
+                        ct_logged_at=ct_logged_at,
                         certificate_id=cert.id,
                         is_candidate=True,
                         matched_target_id=matched_target_id,

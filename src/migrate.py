@@ -30,11 +30,13 @@ from src.db import Base, SQLITE_BUSY_TIMEOUT_MS
 # Kolom yang mungkin belum ada pada basis data lama -> definisi SQL-nya.
 ADDED_COLUMNS: dict[str, dict[str, str]] = {
     "domains": {
+        "ct_logged_at": "DATETIME",
         "filter_reason": "VARCHAR(120)",
         "filtered_out_at": "DATETIME",
         "filtered_out_reason": "VARCHAR(120)",
     },
     "verifications": {
+        "login_form": "BOOLEAN",
         "ip_addresses": "TEXT",
         "final_url": "TEXT",
         "page_title": "TEXT",

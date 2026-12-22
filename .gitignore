@@ -8,3 +8,8 @@ data/exports/
 .pytest_cache/
 data/models/
 data/screenshots/
+data/logs/
+arsip-pribadi/
+data/backups/
+.env.*
+!.env.example

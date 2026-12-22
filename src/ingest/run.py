@@ -38,7 +38,7 @@ import asyncio
 import logging
 import random
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -54,6 +54,7 @@ from src.ingest.tiles import TILE_WIDTH, TileNotFound, fetch_data_tile
 
 logger = logging.getLogger("ingest")
 
+_MAX_CT_TIMESTAMP_MS = 253402300799999
 _MAX_BACKOFF_S = 900.0
 _MAX_TILE_MISSES = 10
 _MAX_THROTTLE_LEVEL = 6
@@ -181,6 +182,11 @@ async def _run_cycle_inner(
             if info is None:
                 stats.cert_failures += 1
                 continue
+            logged_at = None
+            if entry.timestamp_ms <= _MAX_CT_TIMESTAMP_MS:
+                logged_at = datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(
+                    milliseconds=entry.timestamp_ms,
+                )
             for domain in info.domains:
                 result = filt.match(domain)
                 if not result.is_candidate:
@@ -196,6 +202,7 @@ async def _run_cycle_inner(
                     serial_hash=info.serial_hash,
                     not_before=info.not_before,
                     not_after=info.not_after,
+                    ct_logged_at=logged_at,
                 )
                 if is_new:
                     stats.new_domains += 1

@@ -80,7 +80,7 @@ async def main_async(args) -> None:
                 r = await lookup_gsb(client, kandidat.keys())
             else:
                 r = await FEED_SOURCES[nama](client, set(kandidat))
-            hasil.append(r)
+            hasil.append((r, utcnow()))
             if r.error:
                 print(f"  {nama:12s} GAGAL: {r.error}")
             else:
@@ -91,14 +91,14 @@ async def main_async(args) -> None:
 
     baru = 0
     with sf() as s:
-        for r in hasil:
+        for r, detected in hasil:
             state = s.get(BlacklistPollState, r.source) or BlacklistPollState(
                 source=r.source
             )
-            state.last_polled_at = utcnow()
+            state.last_polled_at = detected
             state.last_error = r.error
             if not r.error:
-                state.last_ok_at = utcnow()
+                state.last_ok_at = detected
                 state.entries_seen = r.entries_seen
             s.merge(state)
 
@@ -112,7 +112,6 @@ async def main_async(args) -> None:
                 )
                 if ada is not None:
                     continue  # pertahankan waktu deteksi pertama
-                detected = utcnow()
                 acuan = listed_at or detected
                 lead = None
                 if first_seen is not None:
